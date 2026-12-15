@@ -12,11 +12,16 @@ public class Game {
     public static final Card TWO_CLUBS = new Card(Suit.CLUBS, 2);
     public static final int LIMIT = 100;
 
-    /** Сохраняемое состояние (между раздачами). */
-    public record State(long seed, int round, int[] total) { }
+    /** Сохраняемое состояние партии между раздачами. */
+    public record State(
+            long seed,
+            int round,
+            int[] total,
+            long randomCalls
+    ) { }
 
     private final long seed;
-    private final Random random;
+    private final GameRandom random;
     private final Strategy[] players;
     private Consumer<String> listener = s -> { };
 
@@ -33,7 +38,7 @@ public class Game {
     public Game(long seed, Strategy... players) {
         if (players.length != 4) throw new IllegalArgumentException("Нужно 4 игрока");
         this.seed = seed;
-        this.random = new Random(seed * 31);
+        this.random = new GameRandom(seed * 31);
         this.players = players;
     }
 
@@ -183,10 +188,22 @@ public class Game {
 
     private void emit(String s) { listener.accept(s); }
 
-    public State state() { return new State(seed, round, total.clone()); }
+    /** Возвращает состояние партии между раздачами. */
+    public State state() {
+        return new State(
+                seed,
+                round,
+                total.clone(),
+                random.getCalls()
+        );
+    }
 
+    /** Восстанавливает состояние партии между раздачами. */
     void restore(State s) {
         round = s.round();
+
         System.arraycopy(s.total(), 0, total, 0, 4);
+
+        random.restore(seed * 31, s.randomCalls());
     }
 }
