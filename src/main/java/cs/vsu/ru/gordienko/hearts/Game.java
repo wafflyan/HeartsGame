@@ -16,6 +16,7 @@ public class Game {
     public record State(long seed, int round, int[] total) { }
 
     private final long seed;
+    private final Random random;
     private final Strategy[] players;
     private Consumer<String> listener = s -> { };
 
@@ -32,13 +33,16 @@ public class Game {
     public Game(long seed, Strategy... players) {
         if (players.length != 4) throw new IllegalArgumentException("Нужно 4 игрока");
         this.seed = seed;
+        this.random = new Random(seed * 31);
         this.players = players;
     }
 
     public void setListener(Consumer<String> listener) { this.listener = listener; }
 
-    // ---------- чтение состояния ----------
     public List<Card> hand(int p) { return List.copyOf(hands.get(p)); }
+    Random random() {
+        return random;
+    }
     public List<Card> trick() { return List.copyOf(trick); }
     public Set<Card> played() { return Set.copyOf(played); }
     public boolean heartsBroken() { return broken; }
@@ -54,7 +58,6 @@ public class Game {
         return w;
     }
 
-    // ---------- партия ----------
     public int playGame() {
         while (!isOver()) playRound();
         emit("Партия окончена. Победитель: " + name(winner()));
@@ -76,7 +79,7 @@ public class Game {
         List<Card> deck = new ArrayList<>();
         for (Suit s : Suit.values())
             for (int r = 2; r <= 14; r++) deck.add(new Card(s, r));
-        Collections.shuffle(deck, new Random(seed * 31 + round));
+        Collections.shuffle(deck, random);
 
         hands.clear();
         for (int p = 0; p < 4; p++) {
@@ -123,8 +126,8 @@ public class Game {
     public List<Card> legalMoves(int p) {
         List<Card> hand = hands.get(p);
         if (trick.isEmpty()) {
-            if (tricksPlayed == 0) return List.of(TWO_CLUBS);       // первый ход — 2♣
-            if (!broken) {                                           // черви запрещены до пробоя
+            if (tricksPlayed == 0) return List.of(TWO_CLUBS);
+            if (!broken) {
                 List<Card> nonHearts = hand.stream().filter(c -> c.suit() != Suit.HEARTS).toList();
                 if (!nonHearts.isEmpty()) return nonHearts;
             }
@@ -132,7 +135,7 @@ public class Game {
         }
         Suit lead = trick.get(0).suit();
         List<Card> follow = hand.stream().filter(c -> c.suit() == lead).toList();
-        return follow.isEmpty() ? List.copyOf(hand) : follow;       // ход в масть
+        return follow.isEmpty() ? List.copyOf(hand) : follow;
     }
 
     /** Сделать ход. Недопустимый ход — IllegalArgumentException. */
@@ -171,7 +174,7 @@ public class Game {
         for (int p = 0; p < 4; p++) if (roundPts[p] == 26) shooter = p;
         for (int p = 0; p < 4; p++) {
             if (shooter < 0) total[p] += roundPts[p];
-            else total[p] += (p == shooter) ? 0 : 26;   // «забрал всё»: очки соперникам
+            else total[p] += (p == shooter) ? 0 : 26;
         }
         if (shooter >= 0) emit(name(shooter) + " забрал всё! Соперники +26");
         round++;
@@ -180,7 +183,6 @@ public class Game {
 
     private void emit(String s) { listener.accept(s); }
 
-    // ---------- сохранение ----------
     public State state() { return new State(seed, round, total.clone()); }
 
     void restore(State s) {

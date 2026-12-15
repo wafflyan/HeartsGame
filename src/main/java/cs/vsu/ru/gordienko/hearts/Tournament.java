@@ -10,9 +10,9 @@ public class Tournament {
 
     static List<Score> playOne(int i) {
         List<Strategy> seats = new ArrayList<>(List.of(
-                new RandomBot("Random", i), new LowBot("Low"),
+                new RandomBot("Random"), new LowBot("Low"),
                 new TrackingBot("Tracking-A"), new TrackingBot("Tracking-B")));
-        Collections.rotate(seats, i % 4);                    // честно меняем места
+        Collections.rotate(seats, i % 4);
         Game g = new Game(i, seats.toArray(new Strategy[0]));
         g.playGame();
         int[] t = g.totals();

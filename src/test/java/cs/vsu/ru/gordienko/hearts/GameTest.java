@@ -113,7 +113,6 @@ class GameTest {
         assertFalse(game.hand(leader).contains(Game.TWO_CLUBS));
     }
 
-    // 10. Сыгранная карта попадает во взятку
     @Test
     void playedCardIsAddedToTrick() {
         game.play(game.leader(), Game.TWO_CLUBS);
@@ -122,13 +121,11 @@ class GameTest {
         assertTrue(game.trick().contains(Game.TWO_CLUBS));
     }
 
-    // 11. В начале раздачи черви не пробиты
     @Test
     void heartsAreNotBrokenInitially() {
         assertFalse(game.heartsBroken());
     }
 
-    // 12. После передачи у каждого остаётся 13 карт
     @Test
     void passingKeepsThirteenCards() {
         game.pass();
@@ -138,7 +135,6 @@ class GameTest {
         }
     }
 
-    // 13. Нельзя создать игру с тремя игроками
     @Test
     void gameRequiresFourPlayers() {
         assertThrows(IllegalArgumentException.class,
@@ -148,31 +144,36 @@ class GameTest {
                         new LowBot("Бот3")));
     }
 
-    // 14. Полная партия с фиксированным зерном
     @Test
     void fullGameWithFixedSeed() {
+        Game firstGame = new Game(123,
+                new LowBot("Бот1"),
+                new LowBot("Бот2"),
+                new LowBot("Бот3"),
+                new LowBot("Бот4"));
+
         Game secondGame = new Game(123,
                 new LowBot("Бот1"),
                 new LowBot("Бот2"),
                 new LowBot("Бот3"),
                 new LowBot("Бот4"));
 
-        int winner = game.playGame();
+        int winner = firstGame.playGame();
         int secondWinner = secondGame.playGame();
 
-        assertTrue(game.isOver());
+        assertTrue(firstGame.isOver());
         assertEquals(winner, secondWinner);
-        assertArrayEquals(game.totals(), secondGame.totals());
+        assertArrayEquals(firstGame.totals(), secondGame.totals());
 
-        int maxScore = Arrays.stream(game.totals())
+        int maxScore = Arrays.stream(firstGame.totals())
                 .max()
                 .orElseThrow();
 
-        int minScore = Arrays.stream(game.totals())
+        int minScore = Arrays.stream(firstGame.totals())
                 .min()
                 .orElseThrow();
 
         assertTrue(maxScore >= 100);
-        assertEquals(minScore, game.totals()[winner]);
+        assertEquals(minScore, firstGame.totals()[winner]);
     }
 }
