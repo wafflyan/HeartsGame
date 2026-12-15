@@ -30,17 +30,17 @@ public class LowBot implements Strategy {
 
     public Card choosePlay(Game g, int p, List<Card> legal) {
         List<Card> trick = g.trick();
-        if (trick.isEmpty())                                   // заход
+        if (trick.isEmpty())
             return Collections.min(legal, Comparator.comparingInt(c -> leadCost(g, p, c)));
 
         Suit lead = trick.get(0).suit();
         List<Card> follow = legal.stream().filter(c -> c.suit() == lead).toList();
-        if (follow.isEmpty())                                  // нет масти — сбрасываем опасное
+        if (follow.isEmpty())
             return Collections.max(legal, Comparator.comparingInt(c -> danger(g, p, c)));
 
         int top = trick.stream().filter(c -> c.suit() == lead).mapToInt(Card::rank).max().getAsInt();
         return follow.stream()
-                .filter(c -> c.rank() < top)                   // стараемся не брать взятку
+                .filter(c -> c.rank() < top)
                 .max(Comparator.comparingInt(Card::rank))
                 .orElseGet(() -> Collections.min(follow, Comparator.comparingInt(Card::rank)));
     }
