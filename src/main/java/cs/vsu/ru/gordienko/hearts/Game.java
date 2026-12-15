@@ -21,6 +21,7 @@ public class Game {
     ) { }
 
     private final long seed;
+    private final GameLog log;
     private final GameRandom random;
     private final Strategy[] players;
     private Consumer<String> listener = s -> { };
@@ -38,6 +39,7 @@ public class Game {
     public Game(long seed, Strategy... players) {
         if (players.length != 4) throw new IllegalArgumentException("Нужно 4 игрока");
         this.seed = seed;
+        this.log = new GameLog(seed);
         this.random = new GameRandom(seed * 31);
         this.players = players;
     }
@@ -54,6 +56,10 @@ public class Game {
     public int leader() { return leader; }
     public int[] totals() { return total.clone(); }
     public String name(int p) { return players[p].name(); }
+    /** Возвращает журнал игровых событий. */
+    public GameLog getLog() {
+        return log;
+    }
 
     public boolean isOver() { return Arrays.stream(total).max().getAsInt() >= LIMIT; }
 
@@ -98,6 +104,12 @@ public class Game {
         tricksPlayed = 0;
         broken = false;
         setLeader();
+        log.add(new GameEvent(
+                GameEvent.Type.DEAL,
+                -1,
+                List.of(),
+                random.getCalls()
+        ));
         emit("--- Раздача " + (round + 1) + " ---");
     }
 
@@ -114,6 +126,14 @@ public class Game {
             if (c.size() != 3 || new HashSet<>(c).size() != 3 || !hands.get(p).containsAll(c))
                 throw new IllegalArgumentException("Недопустимая передача: " + c);
             out.add(c);
+        }
+        for (int p = 0; p < 4; p++) {
+            log.add(new GameEvent(
+                    GameEvent.Type.PASS,
+                    p,
+                    out.get(p),
+                    random.getCalls()
+            ));
         }
         for (int p = 0; p < 4; p++) hands.get(p).removeAll(out.get(p));
         for (int p = 0; p < 4; p++) hands.get((p + shift) % 4).addAll(out.get(p));
@@ -150,6 +170,12 @@ public class Game {
         hands.get(p).remove(c);
         trick.add(c);
         played.add(c);
+        log.add(new GameEvent(
+                GameEvent.Type.PLAY,
+                p,
+                List.of(c),
+                random.getCalls()
+        ));
         emit(name(p) + " ходит " + c);
         if (c.suit() == Suit.HEARTS && !broken) {
             broken = true;
@@ -183,6 +209,12 @@ public class Game {
         }
         if (shooter >= 0) emit(name(shooter) + " забрал всё! Соперники +26");
         round++;
+        log.add(new GameEvent(
+                GameEvent.Type.ROUND_END,
+                -1,
+                List.of(),
+                random.getCalls()
+        ));
         emit("Счёт: " + Arrays.toString(total));
     }
 
